@@ -1,6 +1,8 @@
 /target
 Cargo.lock
 flamegraph.svg
+examples/cargo-flamegraph.trace/
 
 # Proptest data
 proptest-regressions/
+

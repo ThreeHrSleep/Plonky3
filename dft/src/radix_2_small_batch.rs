@@ -363,7 +363,7 @@ where
 /// # Arguments
 /// - `mat`: Mutable matrix whose height is a power of two.
 /// - `twiddles`: Precomputed twiddle factors for this layer.
-#[inline]
+#[inline(never)]
 fn dft_layer_par<F: Field, B: Butterfly<F>>(
     mat: &mut RowMajorMatrixViewMut<'_, F>,
     twiddles: &[B],
@@ -408,8 +408,8 @@ fn dft_layer_par<F: Field, B: Butterfly<F>>(
 /// the remaining layers of the FFT in parallel on each chunk.
 ///
 /// This avoids passing data between threads, which can be expensive.
-#[inline]
-fn par_remaining_layers<F: Field>(mat: &mut [F], chunk_size: usize, root_table: &[Vec<F>]) {
+#[inline(never)]
+fn par_remaining_layers<F: Field>(mat: &mut [F], chunk_size: usize, root_table: &[Vec<F>]) {//@audit heavy af
     mat.par_chunks_exact_mut(chunk_size)
         .enumerate()
         .for_each(|(index, chunk)| {
@@ -418,6 +418,7 @@ fn par_remaining_layers<F: Field>(mat: &mut [F], chunk_size: usize, root_table: 
 }
 
 /// Performs a collection of DIT layers on a chunk of the matrix.
+#[inline(never)]
 fn remaining_layers<F: Field>(chunk: &mut [F], root_table: &[Vec<F>], index: usize) {
     for (layer, twiddles) in root_table.iter().rev().enumerate() {
         let num_twiddles_per_block = 1 << layer;
@@ -545,8 +546,8 @@ fn par_middle_layers<F: Field>(
 /// # Arguments
 /// - `vec`: Mutable vector whose height is a power of two.
 /// - `twiddles`: Precomputed twiddle factors for this layer.
-#[inline]
-fn dft_layer<F: Field, B: Butterfly<F>>(vec: &mut [F], twiddles: &[B]) {
+#[inline(never)]
+fn dft_layer<F: Field, B: Butterfly<F>>(vec: &mut [F], twiddles: &[B]) {//@audit heavy af -- real culprit
     debug_assert_eq!(
         vec.len() % twiddles.len(),
         0,
@@ -633,8 +634,8 @@ fn dft_layer_par_double<F: Field, B: Butterfly<F>, M: MultiLayerButterfly<F, B>>
 /// - `twiddles_med`: Precomputed twiddle factors for the middle layer.
 /// - `twiddles_large`: Precomputed twiddle factors for the layer with the largest block size.
 /// - `multi_butterfly`: Multi-layer butterfly which applies the three layers in the correct order.
-#[inline]
-fn dft_layer_par_triple<F: Field, B: Butterfly<F>, M: MultiLayerButterfly<F, B>>(
+#[inline(never)]
+fn dft_layer_par_triple<F: Field, B: Butterfly<F>, M: MultiLayerButterfly<F, B>>(//@audit heavy af
     mat: &mut RowMajorMatrixViewMut<'_, F>,
     twiddles_small: &[B],
     twiddles_med: &[B],
@@ -686,6 +687,7 @@ fn dft_layer_par_triple<F: Field, B: Butterfly<F>, M: MultiLayerButterfly<F, B>>
 ///
 /// This function is used to correct for the fact that the total number of layers
 /// may not be a multiple of `LAYERS_PER_GROUP`.
+#[inline(never)]
 fn dft_layer_par_extra_layers<F: Field, B: Butterfly<F>, M: MultiLayerButterfly<F, B>>(
     mat: &mut RowMajorMatrixViewMut<'_, F>,
     root_table: &[Vec<F>],
